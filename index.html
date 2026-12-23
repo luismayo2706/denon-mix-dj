@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Denon Mix DJ — Consola para principiantes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <h1><span class="logo">DENON</span> MIX DJ <span class="subtitulo">consola para principiantes</span></h1>
+      <p>Mezcla tus MP3 en el navegador con aspecto de consola profesional. Nada se sube a ningún servidor.</p>
+    </div>
+    <div class="grabacion-encabezado">
+      <button id="btnGrabar" class="btn btn-rojo" disabled>● Grabar mezcla</button>
+      <span id="grabacionInfo" class="grabacion-info" aria-live="polite">Sin grabación</span>
+      <a id="enlaceDescarga" class="btn btn-verde oculto" download="mi-mezcla.webm">⬇ Descargar mezcla</a>
+    </div>
+  </header>
+
+  <details class="ayuda">
+    <summary>¿Primera vez aquí? Lee esto en 30 segundos</summary>
+    <ol>
+      <li><strong>1.</strong> Añade canciones en la biblioteca (o usa «Cargar MP3» en un plato).</li>
+      <li><strong>2.</strong> Pulsa <em>Enviar a A</em> y <em>Enviar a B</em>, luego ▶ en cada plato.</li>
+      <li><strong>3.</strong> Mueve el <em>Deslizante de mezcla</em> de izquierda a derecha para pasar de A a B.</li>
+      <li><strong>Atajo fácil:</strong> activa <em>Mezcla Automática de Lista</em> y la app mezcla sola toda tu lista.</li>
+    </ol>
+  </details>
+
+  <main class="layout">
+    <!-- ============ BIBLIOTECA ============ -->
+    <aside class="panel biblioteca" aria-label="Biblioteca de canciones">
+      <h2>Biblioteca</h2>
+      <p class="panel-texto">Tus archivos MP3 locales, en orden de reproducción. Tu lista se guarda automáticamente en este navegador y seguirá aquí cuando lo reinicies.</p>
+
+      <label class="btn btn-azul btn-bloque" for="inputBiblioteca">＋ Añadir MP3 a la biblioteca</label>
+      <input id="inputBiblioteca" type="file" accept="audio/*,.mp3" multiple hidden>
+
+      <div class="auto-dj-caja">
+        <h3>Mezcla Automática de Lista (Auto-DJ)</h3>
+        <p>Reproduce y mezcla todas las canciones seguidas, sin tocar nada.</p>
+        <button id="btnAutoDJ" class="btn btn-morado btn-bloque" disabled>▶ Mezcla Automática de Lista</button>
+        <p id="autoDJInfo" class="mini-info" aria-live="polite">Añade al menos 1 canción para activarlo.</p>
+      </div>
+
+      <ul id="listaBiblioteca" class="lista"></ul>
+      <p id="bibliotecaVacia" class="vacio">Todavía no hay canciones.<br>Pulsa «Añadir MP3» para empezar.</p>
+    </aside>
+
+    <!-- ============ ZONA DE MEZCLA ============ -->
+    <section class="zona-mezcla">
+      <div class="panel onda-global-caja">
+        <div class="onda-global-titulos"><span class="onda-a">PLATO A</span><span class="onda-global-marca">● DENON MIX DJ ●</span><span class="onda-b">PLATO B</span></div>
+        <canvas class="onda-global" id="ondaGlobal" width="1400" height="110" aria-label="Forma de onda general de ambos platos"></canvas>
+      </div>
+      <div class="platos">
+        <!-- PLATO A -->
+        <article class="panel plato plato-a" id="platoA">
+          <header class="plato-cabecera">
+            <h2>Plato A</h2><span class="punto" id="puntoA" title="En reproducción"></span>
+          </header>
+          <p class="nombre-cancion" id="nombreA">Sin canción cargada</p>
+          <div class="vinilo-zona">
+            <div class="vinilo" id="viniloA" tabindex="0" title="Arrastra para hacer scratch" role="img" aria-label="Plato giratorio A. Arrastra en círculo para hacer scratch; flechas izquierda/derecha saltan 2 segundos."><span class="etiqueta-vinilo">A</span></div>
+            <div class="brazo" aria-hidden="true"></div>
+          </div>
+          <canvas class="onda" id="ondaA" width="640" height="120" aria-label="Forma de onda del plato A. Haz clic para saltar a esa posición."></canvas>
+          <div class="barra-tiempo"><span id="actualA">0:00</span><span id="duracionA">0:00</span></div>
+          <div class="progreso"><div class="progreso-relleno" id="progresoA"></div></div>
+          <p class="lcd-datos"><span id="bpmA">BPM: —</span><span id="fxA"></span></p>
+          <p class="rango-musical" id="rangoA">Intro: — · Fin musical: —</p>
+          <div class="vu"><span>NIVEL</span><div class="vu-bar"><div class="vu-relleno" id="vuA"></div></div></div>
+
+          <label class="btn btn-azul btn-bloque" for="inputA">🎵 Cargar MP3 en A</label>
+          <input id="inputA" type="file" accept="audio/*,.mp3" hidden>
+
+          <div class="fila-botones">
+            <button id="btnPlayA" class="btn btn-verde btn-play" disabled>▶ Reproducir</button>
+            <button id="btnReiniciarA" class="btn btn-gris" disabled>↺ Al inicio</button>
+            <button id="btnCueA" class="btn btn-gris btn-mini" disabled>CUE</button>
+            <button id="btnSyncA" class="btn btn-sync btn-mini" disabled>SYNC</button>
+          </div>
+
+          <label class="etiqueta" for="volumenA">Volumen <span id="volumenValorA">80%</span></label>
+          <input id="volumenA" type="range" min="0" max="100" value="80" class="deslizante">
+
+          <fieldset class="ecualizador">
+            <legend>Ecualizador</legend>
+            <label class="etiqueta" for="bajosA">Bajos <span id="bajosValorA">0 dB</span></label>
+            <input id="bajosA" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+            <label class="etiqueta" for="mediosA">Medios <span id="mediosValorA">0 dB</span></label>
+            <input id="mediosA" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+            <label class="etiqueta" for="agudosA">Agudos <span id="agudosValorA">0 dB</span></label>
+            <input id="agudosA" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+          </fieldset>
+
+          <label class="etiqueta" for="tempoA">Velocidad / Tempo <span id="tempoValorA">0%</span></label>
+          <input id="tempoA" type="range" min="-20" max="20" value="0" step="1" class="deslizante">
+          <button id="tempoResetA" class="btn btn-gris btn-bloque">Reset velocidad (0%)</button>
+        </article>
+
+        <!-- PLATO B -->
+        <article class="panel plato plato-b" id="platoB">
+          <header class="plato-cabecera">
+            <h2>Plato B</h2><span class="punto" id="puntoB" title="En reproducción"></span>
+          </header>
+          <p class="nombre-cancion" id="nombreB">Sin canción cargada</p>
+          <div class="vinilo-zona">
+            <div class="vinilo" id="viniloB" tabindex="0" title="Arrastra para hacer scratch" role="img" aria-label="Plato giratorio B. Arrastra en círculo para hacer scratch; flechas izquierda/derecha saltan 2 segundos."><span class="etiqueta-vinilo">B</span></div>
+            <div class="brazo" aria-hidden="true"></div>
+          </div>
+          <canvas class="onda" id="ondaB" width="640" height="120" aria-label="Forma de onda del plato B. Haz clic para saltar a esa posición."></canvas>
+          <div class="barra-tiempo"><span id="actualB">0:00</span><span id="duracionB">0:00</span></div>
+          <div class="progreso"><div class="progreso-relleno" id="progresoB"></div></div>
+          <p class="lcd-datos"><span id="bpmB">BPM: —</span><span id="fxB"></span></p>
+          <p class="rango-musical" id="rangoB">Intro: — · Fin musical: —</p>
+          <div class="vu"><span>NIVEL</span><div class="vu-bar"><div class="vu-relleno" id="vuB"></div></div></div>
+
+          <label class="btn btn-azul btn-bloque" for="inputB">🎵 Cargar MP3 en B</label>
+          <input id="inputB" type="file" accept="audio/*,.mp3" hidden>
+
+          <div class="fila-botones">
+            <button id="btnPlayB" class="btn btn-verde btn-play" disabled>▶ Reproducir</button>
+            <button id="btnReiniciarB" class="btn btn-gris" disabled>↺ Al inicio</button>
+            <button id="btnCueB" class="btn btn-gris btn-mini" disabled>CUE</button>
+            <button id="btnSyncB" class="btn btn-sync btn-mini" disabled>SYNC</button>
+          </div>
+
+          <label class="etiqueta" for="volumenB">Volumen <span id="volumenValorB">80%</span></label>
+          <input id="volumenB" type="range" min="0" max="100" value="80" class="deslizante">
+
+          <fieldset class="ecualizador">
+            <legend>Ecualizador</legend>
+            <label class="etiqueta" for="bajosB">Bajos <span id="bajosValorB">0 dB</span></label>
+            <input id="bajosB" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+            <label class="etiqueta" for="mediosB">Medios <span id="mediosValorB">0 dB</span></label>
+            <input id="mediosB" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+            <label class="etiqueta" for="agudosB">Agudos <span id="agudosValorB">0 dB</span></label>
+            <input id="agudosB" type="range" min="-12" max="12" value="0" step="1" class="deslizante eq">
+          </fieldset>
+
+          <label class="etiqueta" for="tempoB">Velocidad / Tempo <span id="tempoValorB">0%</span></label>
+          <input id="tempoB" type="range" min="-20" max="20" value="0" step="1" class="deslizante">
+          <button id="tempoResetB" class="btn btn-gris btn-bloque">Reset velocidad (0%)</button>
+        </article>
+      </div>
+
+      <!-- MEZCLADOR CENTRAL -->
+      <section class="panel mezclador" aria-label="Mezclador central">
+        <div class="mezcla-lados"><span><strong>A</strong> suena</span><span><strong>B</strong> suena</span></div>
+        <label class="etiqueta etiqueta-grande" for="crossfader">Deslizante de mezcla (crossfader)</label>
+        <input id="crossfader" type="range" min="0" max="100" value="0" class="deslizante crossfader">
+        <div class="auto-mezcla">
+          <div>
+            <label class="etiqueta" for="duracionMezcla">Duración de la mezcla automática</label>
+            <select id="duracionMezcla" class="selector">
+              <option value="5" selected>5 segundos</option>
+              <option value="10">10 segundos</option>
+              <option value="15">15 segundos</option>
+            </select>
+          </div>
+          <button id="btnAutoMezcla" class="btn btn-naranja" disabled>✨ Auto-Mezcla Suave</button>
+        </div>
+        <div class="mezcla-pro">
+          <label class="chk-pro"><input type="checkbox" id="chkPro" checked> Efectos profesionales (swap de bajos · filtro · echo/reverb)</label>
+          <button id="btnProClick" class="btn btn-pro">🎛 MEZCLA PROFESIONAL 1-CLIC</button>
+          <p class="mini-info" id="proInfo">Selecciona tu lista en la biblioteca y pulsa este botón: la consola mezcla todas las canciones seguidas con efectos, sin tocar nada.</p>
+        </div>
+        <p class="mini-info" id="autoMezclaInfo">Carga una canción en cada plato, reproduce ambas y pulsa este botón.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="pie">Audio 100% local con Web Audio API · Tus MP3 nunca salen de tu ordenador · Grabación en formato WebM (compatible con reproductores modernos)</footer>
+  <script src="app.js"></script>
+</body>
+</html>

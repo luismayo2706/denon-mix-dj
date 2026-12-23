@@ -1,0 +1,204 @@
+/* ============================================================
+   DENON MIX DJ — Tema consola profesional (inspirado en Denon DJ / Virtual DJ)
+   Paneles oscuros tipo hardware, displays LCD, aros plateados,
+   VU meters, crossfader bicolor y botones grandes.
+   ============================================================ */
+:root {
+  --fondo: #07090d; --panel: #141922; --panel2: #1b2230; --borde: #2e394d;
+  --texto: #eef3fa; --suave: #9fb0c3;
+  --a: #38bdf8; --b: #fb923c; --verde: #22c55e; --rojo: #ef4444;
+  --morado: #8b5cf6; --naranja: #f59e0b; --azul: #2563eb; --cyan: #22d3ee;
+  --lcd: #4ade80; --radio: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; color: var(--texto); min-height: 100vh;
+  background:
+    radial-gradient(1100px 420px at 50% -8%, rgba(34,211,238,.14), transparent 60%),
+    radial-gradient(700px 400px at 15% 110%, rgba(56,189,248,.08), transparent 60%),
+    repeating-linear-gradient(0deg, #0a0d12 0 2px, #080a0e 2px 4px),
+    var(--fondo);
+}
+.encabezado {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 16px 24px; border-bottom: 1px solid var(--borde);
+  background: linear-gradient(180deg, #1a212e, #10151d); box-shadow: 0 4px 18px rgba(0,0,0,.5);
+}
+.encabezado h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: .14em; font-weight: 900;
+  text-shadow: 0 2px 0 #000, 0 0 18px rgba(34,211,238,.35); }
+.encabezado p { margin: 4px 0 0; color: var(--suave); }
+.logo {
+  background: linear-gradient(180deg, #3b475c, #141a24); color: var(--cyan);
+  border: 1px solid #4b5a72; padding: 5px 14px; border-radius: 8px; letter-spacing: .2em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px rgba(0,0,0,.6);
+}
+.subtitulo { font-size: .5em; color: var(--suave); font-weight: 600; letter-spacing: .08em; }
+.grabacion-encabezado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grabacion-info { color: var(--suave); font-variant-numeric: tabular-nums; font-family: Consolas, monospace; }
+.grabando { color: var(--rojo) !important; font-weight: 700; }
+
+.ayuda { margin: 12px 24px 0; background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--borde); border-radius: var(--radio); padding: 10px 18px; box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+.ayuda summary { cursor: pointer; font-weight: 800; letter-spacing: .05em; padding: 6px 0; }
+.ayuda ol { margin: 8px 0 12px; color: var(--suave); line-height: 1.7; }
+
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px 24px; align-items: start; }
+.panel {
+  background: linear-gradient(180deg, #1c2331 0%, #131924 55%, #0f141d 100%);
+  border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -8px 18px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.5);
+}
+.panel h2 { margin: 0 0 6px; font-size: 1.15rem; letter-spacing: .1em; }
+.panel-texto, .mini-info { color: var(--suave); font-size: .9rem; }
+
+/* Botones grandes estilo hardware */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 13px 18px; min-height: 48px;
+  font-size: 1rem; font-weight: 800; letter-spacing: .03em; color: #fff; cursor: pointer; text-decoration: none;
+  transition: filter .15s, transform .05s; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 8px rgba(0,0,0,.5);
+}
+.btn:hover:not(:disabled) { filter: brightness(1.18); }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn-bloque { width: 100%; margin: 10px 0; }
+.btn-azul { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+.btn-verde { background: linear-gradient(180deg, #34d399, #16a34a); }
+.btn-rojo { background: linear-gradient(180deg, #f87171, #b91c1c); }
+.btn-morado { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+.btn-naranja { background: linear-gradient(180deg, #fbbf24, #d97706); color: #1c1206; }
+.btn-gris { background: linear-gradient(180deg, #4b576c, #2c3547); }
+.btn-sync { background: linear-gradient(180deg, #38bdf8, #0369a1); box-shadow: 0 0 14px rgba(56,189,248,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn-mini { padding: 8px 12px; min-height: 48px; font-size: .85rem; }
+.btn-play { flex: 1; font-size: 1.08rem; }
+.btn-pro {
+  background: linear-gradient(180deg, #22d3ee, #0891b2); color: #04202b; font-size: 1.05rem; letter-spacing: .06em;
+  box-shadow: 0 0 20px rgba(34,211,238,.45), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.fila-botones { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.oculto { display: none !important; }
+
+/* Onda general superior (como en las consolas) */
+.onda-global-caja { padding: 10px 14px 12px; margin-bottom: 16px; }
+.onda-global-titulos { display: flex; justify-content: space-between; font-weight: 900; letter-spacing: .22em; font-size: .8rem; margin-bottom: 6px; }
+.onda-a { color: var(--a); } .onda-b { color: var(--b); } .onda-global-marca { color: var(--cyan); }
+.onda-global { width: 100%; height: 84px; display: block; background: #04070a; border: 1px solid #223047; border-radius: 10px; box-shadow: inset 0 0 22px rgba(0,0,0,.9); }
+
+/* Biblioteca / browser */
+.biblioteca { position: sticky; top: 12px; }
+.auto-dj-caja { background: linear-gradient(180deg, #232d40, #161e2b); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; margin: 14px 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.auto-dj-caja h3 { margin: 0 0 4px; font-size: 1rem; letter-spacing: .05em; }
+.auto-dj-caja p { margin: 4px 0; color: var(--suave); font-size: .88rem; }
+.lista { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cancion { background: linear-gradient(180deg, #232d40, #171f2c); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.cancion.marcada { border-color: var(--cyan); box-shadow: 0 0 12px rgba(34,211,238,.35); }
+.cancion.arrastrando { opacity: .4; }
+.cancion-info { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.cancion-nombre { font-weight: 700; word-break: break-word; }
+.cancion-duracion { color: var(--lcd); font-family: Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cancion-acciones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.mini { border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 9px 10px; min-height: 38px; font-weight: 800; cursor: pointer; background: linear-gradient(180deg,#46536a,#2c3547); color: #fff; font-size: .85rem; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+.mini:hover { filter: brightness(1.25); }
+.mini-a { background: linear-gradient(180deg,#0284c7,#075985); } .mini-b { background: linear-gradient(180deg,#ea580c,#9a3412); } .mini-borrar { background: linear-gradient(180deg,#b91c1c,#7f1d1d); }
+.vacio { color: var(--suave); text-align: center; padding: 18px 8px; border: 1px dashed var(--borde); border-radius: 12px; }
+
+/* Platos */
+.platos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.plato { position: relative; }
+.plato::before, .plato-b::after { /* tornillos decorativos */
+  content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; top: 8px; left: 8px;
+  background: radial-gradient(circle at 35% 30%, #cbd5e1, #475569 70%); box-shadow: inset 0 0 2px #000;
+}
+.plato-a { border-top: 4px solid var(--a); } .plato-b { border-top: 4px solid var(--b); }
+.plato-cabecera { display: flex; justify-content: space-between; align-items: center; }
+.plato-cabecera h2 { letter-spacing: .22em; }
+.punto { width: 14px; height: 14px; border-radius: 50%; background: #3a4356; border: 1px solid #111; }
+.punto.encendido { background: var(--verde); box-shadow: 0 0 12px var(--verde); }
+/* Nombre de pista como display LCD verde */
+.nombre-cancion {
+  min-height: 1.5em; font-weight: 700; margin: 6px 0 10px; word-break: break-word;
+  font-family: Consolas, "Courier New", monospace; color: var(--lcd); letter-spacing: .03em;
+  background: linear-gradient(180deg, #03130a, #020b06); border: 1px solid #14532d; border-radius: 8px;
+  padding: 9px 12px; box-shadow: inset 0 0 16px rgba(0,0,0,.85), 0 0 10px rgba(74,222,128,.12); text-shadow: 0 0 7px rgba(74,222,128,.75);
+}
+.rango-musical {
+  margin: 2px 2px 0; font-family: Consolas, monospace; font-size: .8rem; color: var(--cyan); min-height: 1.15em;
+}
+.lcd-datos {
+  display: flex; justify-content: space-between; margin: 6px 2px 0; font-family: Consolas, monospace;
+  color: var(--cyan); font-size: .88rem; min-height: 1.2em;
+}
+/* VU meter real (nivel de audio del plato) */
+.vu { display: flex; align-items: center; gap: 8px; margin: 6px 2px 2px; font-size: .72rem; font-weight: 900; letter-spacing: .18em; color: var(--suave); }
+.vu-bar { flex: 1; height: 12px; border-radius: 4px; background: #05080b; border: 1px solid #223047; overflow: hidden; box-shadow: inset 0 0 8px #000; }
+.vu-relleno { height: 100%; width: 0%; transition: width .12s linear; background: linear-gradient(90deg, #22c55e 0%, #22c55e 62%, #eab308 78%, #ef4444 96%); }
+
+/* Vinilo con aro plateado tipo jog wheel */
+.vinilo-zona { position: relative; width: 208px; height: 208px; margin: 4px auto 12px; }
+.vinilo {
+  position: relative; width: 208px; height: 208px; border-radius: 50%; cursor: grab; touch-action: none; outline-offset: 4px;
+  background:
+    repeating-radial-gradient(circle, transparent 0 5px, rgba(255,255,255,.05) 5px 6px),
+    radial-gradient(circle at 35% 30%, #323847, #14171d 58%, #060708);
+  box-shadow: 0 0 0 7px #b9c1cf, 0 0 0 9px #5b6678, 0 0 0 11px #d3dae4, 0 14px 30px rgba(0,0,0,.65), inset 0 0 26px rgba(0,0,0,.75);
+  will-change: transform;
+}
+.vinilo:active { cursor: grabbing; }
+.vinilo::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.13) 25deg, transparent 75deg,
+                              transparent 180deg, rgba(255,255,255,.08) 215deg, transparent 265deg);
+}
+.etiqueta-vinilo {
+  position: absolute; inset: 34%; border-radius: 50%; display: grid; place-items: center;
+  font-size: 1.6rem; font-weight: 900; color: #fff; border: 2px solid rgba(255,255,255,.4);
+  text-shadow: 0 1px 3px rgba(0,0,0,.6);
+}
+.plato-a .etiqueta-vinilo { background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7); }
+.plato-b .etiqueta-vinilo { background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c); }
+.etiqueta-vinilo::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #e5e7eb; border: 2px solid #6b7280; }
+.brazo {
+  position: absolute; top: 0; right: -16px; width: 100px; height: 9px; border-radius: 99px;
+  background: linear-gradient(90deg, #9ca3af, #e5e7eb); transform: rotate(42deg); transform-origin: right center;
+  transition: transform .6s ease; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.6);
+}
+.brazo::after { content: ""; position: absolute; right: -5px; top: -4px; width: 17px; height: 17px; border-radius: 50%; background: #374151; border: 2px solid #cbd5e1; }
+.vinilo-zona.sonando .brazo { transform: rotate(26deg); }
+
+.onda { width: 100%; height: 104px; background: #04070a; border: 1px solid #223047; border-radius: 10px; cursor: pointer; box-shadow: inset 0 0 18px rgba(0,0,0,.9); }
+.barra-tiempo { display: flex; justify-content: space-between; color: var(--lcd); font-family: Consolas, monospace; margin: 6px 2px; font-variant-numeric: tabular-nums; }
+.progreso { height: 10px; background: #04070a; border: 1px solid #223047; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+.progreso-relleno { height: 100%; width: 0%; background: linear-gradient(90deg, var(--a), var(--cyan)); }
+.plato-b .progreso-relleno { background: linear-gradient(90deg, var(--b), #f43f5e); }
+
+.etiqueta { display: block; font-weight: 800; letter-spacing: .04em; margin: 14px 0 4px; }
+.etiqueta span { color: var(--suave); font-weight: 400; font-variant-numeric: tabular-nums; }
+.etiqueta-grande { text-align: center; font-size: 1rem; letter-spacing: .18em; }
+.deslizante { width: 100%; height: 34px; accent-color: var(--a); cursor: pointer; }
+.plato-b .deslizante { accent-color: var(--b); }
+.ecualizador { border: 1px solid var(--borde); border-radius: 12px; margin: 14px 0 4px; padding: 6px 14px 12px; background: rgba(0,0,0,.18); }
+.ecualizador legend { font-weight: 800; letter-spacing: .12em; padding: 0 6px; }
+
+/* Mezclador central */
+.mezclador { margin-top: 16px; }
+.mezcla-lados { display: flex; justify-content: space-between; color: var(--suave); letter-spacing: .15em; font-size: .85rem; }
+.crossfader { height: 46px; accent-color: var(--naranja); }
+.auto-mezcla { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-top: 8px; }
+.auto-mezcla .etiqueta { margin-top: 0; }
+.selector {
+  min-height: 48px; font-size: 1rem; font-weight: 800; border-radius: 10px; padding: 8px 12px;
+  background: linear-gradient(180deg, #232d40, #161e2b); color: var(--texto); border: 1px solid var(--borde); cursor: pointer;
+}
+.mezcla-pro {
+  margin-top: 14px; padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+  background: linear-gradient(180deg, rgba(34,211,238,.10), rgba(34,211,238,.03)); border: 1px solid rgba(34,211,238,.4);
+}
+.chk-pro { font-weight: 800; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.chk-pro input { width: 22px; height: 22px; accent-color: var(--cyan); }
+.pie { text-align: center; color: var(--suave); padding: 6px 20px 26px; font-size: .88rem; letter-spacing: .06em; }
+
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .biblioteca { position: static; } }
+@media (max-width: 640px) {
+  .platos { grid-template-columns: 1fr; }
+  .layout, .encabezado { padding-left: 12px; padding-right: 12px; }
+  .ayuda { margin-left: 12px; margin-right: 12px; }
+}
