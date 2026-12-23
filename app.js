@@ -733,7 +733,9 @@ async function cargarBibliotecaGuardada() {
       if (!reg.archivo || biblioteca.some((p) => p.id === reg.id)) return;
       const archivo = reg.archivo instanceof File ? reg.archivo
         : new File([reg.archivo], reg.nombre, { type: reg.archivo.type || "audio/mpeg" });
-      biblioteca.push({ id: reg.id, archivo, nombre: reg.nombre, duracion: reg.duracion || null, bpm: reg.bpm || null, intro: reg.intro || null });
+      const item = { id: reg.id, archivo, nombre: reg.nombre, duracion: reg.duracion || null, bpm: reg.bpm || null, intro: reg.intro || null };
+      biblioteca.push(item);
+      if (!item.bpm) analizarItemBiblioteca(item); // restaurada sin análisis: analizarla ahora
       idContador = Math.max(idContador, reg.id + 1);
     });
   }
