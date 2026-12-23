@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.luismayo2706.denonmixdj",
+    "sha256_cert_fingerprints": ["57:F7:84:C8:E0:5C:76:18:52:49:E4:0C:97:E8:2D:CD:24:B5:1B:A8:A6:E0:10:43:1E:89:FC:E7:A2:8A:6E:01:04:31:E8:9F:CE:7A:28"]
+  }
+}]
