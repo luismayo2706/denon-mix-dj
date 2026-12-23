@@ -1200,6 +1200,13 @@ setInterval(() => {
   }
 }, 150);
 
+/* ---------- PWA: registro del service worker (solo vía http/https) ---------- */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* sin conexión avanzada: la app sigue igual */ });
+  });
+}
+
 /* ---------- Arranque ---------- */
 // Permitir crear el AudioContext con el primer gesto (política de navegadores)
 document.addEventListener("pointerdown", () => asegurarAudio(), { once: true });

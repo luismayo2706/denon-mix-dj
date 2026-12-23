@@ -1,0 +1,17 @@
+{
+  "name": "Denon Mix DJ — Consola para principiantes",
+  "short_name": "Denon Mix DJ",
+  "description": "Mezcla tus MP3 como un DJ: dos platos, Auto-DJ, efectos profesionales y descarga en MP3. Todo local, sin subir archivos.",
+  "lang": "es",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
