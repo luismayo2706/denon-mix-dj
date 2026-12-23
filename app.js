@@ -166,7 +166,7 @@ async function cargarEnPlato(plato, archivo, nombreVisible) {
   plato.els.nombre.textContent = "Cargando… " + (nombreVisible || archivo.name);
   try {
     const arrayBuffer = await archivo.arrayBuffer();
-    plato.buffer = await ctx.decodeAudioData(arrayBuffer);
+    plato.buffer = await decodificarAudio(arrayBuffer);
     plato.picos = calcularPicos(plato.buffer, 420);
   } catch (e) {
     plato.els.nombre.textContent = "No se pudo leer ese archivo de audio.";
@@ -228,6 +228,17 @@ function estimarBPM(buffer) {
     }
     return Math.round((6000 / mejorLag) * 10) / 10;
   } catch (_) { return null; }
+}
+
+/* Decodifica audio con compatibilidad total: usa callbacks si el navegador
+   no devuelve promesa (Safari/Firefox/Edge antiguos) y promesa si la hay. */
+function decodificarAudio(arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    try {
+      const p = ctx.decodeAudioData(arrayBuffer, resolve, reject);
+      if (p && typeof p.then === "function") p.then(resolve, reject);
+    } catch (e) { reject(e); }
+  });
 }
 
 /* Envolvente fina (2000 puntos) para analizar la estructura de la onda */
@@ -531,7 +542,7 @@ function analizarItemBiblioteca(item) {
     try {
       asegurarAudio();
       const copia = await item.archivo.arrayBuffer();
-      const buffer = await ctx.decodeAudioData(copia);
+      const buffer = await decodificarAudio(copia);
       item.bpm = estimarBPM(buffer);
       item.intro = analizarIntroOutro(buffer);
       guardarItemBiblioteca(item);
@@ -549,26 +560,48 @@ function bpmNormalizado(bpm) {
 }
 
 /* Emparejar por ritmo: reordena la lista encadenando BPM compatibles
-   (como haría un DJ: 70 BPM encaja con 140 a doble tiempo). */
-function emparejarPorRitmo() {
-  const conBpm = biblioteca.filter((p) => p.bpm);
-  if (conBpm.length < 2) return;
-  const resto = [...conBpm];
-  const ordenados = [resto.shift()];
-  while (resto.length) {
-    const referencia = bpmNormalizado(ordenados[ordenados.length - 1].bpm);
-    let mejor = 0, mejorDistancia = Infinity;
-    resto.forEach((p, i) => {
-      const distancia = Math.abs(Math.log2(bpmNormalizado(p.bpm) / referencia));
-      if (distancia < mejorDistancia) { mejorDistancia = distancia; mejor = i; }
-    });
-    ordenados.push(resto.splice(mejor, 1)[0]);
+   (como haría un DJ: 70 BPM encaja con 140 a doble tiempo).
+   Espera a que termine el análisis de la biblioteca (o lo reintenta en
+   las que quedaron sin BPM) y siempre muestra el resultado al usuario. */
+async function emparejarPorRitmo() {
+  const btn = $("btnEmparejar");
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ Analizando ritmo…";
+  try {
+    await colaAnalisisBiblioteca;
+    const sinBpm = biblioteca.filter((p) => !p.bpm);
+    if (sinBpm.length && biblioteca.length >= 2) {
+      sinBpm.forEach((p) => analizarItemBiblioteca(p));
+      await colaAnalisisBiblioteca;
+    }
+    const conBpm = biblioteca.filter((p) => p.bpm);
+    if (conBpm.length < 2) {
+      $("autoDJInfo").textContent = "Emparejar por ritmo: no se pudo detectar el BPM en al menos 2 canciones. " +
+        "Prueba con otros MP3 o recarga la página e inténtalo de nuevo.";
+      return;
+    }
+    const resto = [...conBpm];
+    const ordenados = [resto.shift()];
+    while (resto.length) {
+      const referencia = bpmNormalizado(ordenados[ordenados.length - 1].bpm);
+      let mejor = 0, mejorDistancia = Infinity;
+      resto.forEach((p, i) => {
+        const distancia = Math.abs(Math.log2(bpmNormalizado(p.bpm) / referencia));
+        if (distancia < mejorDistancia) { mejorDistancia = distancia; mejor = i; }
+      });
+      ordenados.push(resto.splice(mejor, 1)[0]);
+    }
+    const sinBpm2 = biblioteca.filter((p) => !p.bpm);
+    biblioteca.length = 0;
+    biblioteca.push(...ordenados, ...sinBpm2);
+    guardarOrdenBiblioteca();
+    $("autoDJInfo").textContent =
+      `Lista emparejada por ritmo: ${ordenados.map((p) => p.bpm).join(" → ")} BPM (mitad/doble tiempo incluidos).`;
+  } finally {
+    btn.textContent = textoOriginal;
+    renderizarBiblioteca();
   }
-  const sinBpm = biblioteca.filter((p) => !p.bpm);
-  biblioteca.length = 0;
-  biblioteca.push(...ordenados, ...sinBpm);
-  guardarOrdenBiblioteca();
-  renderizarBiblioteca();
 }
 
 function renderizarBiblioteca() {
@@ -624,7 +657,7 @@ function renderizarBiblioteca() {
   });
 
   $("btnAutoDJ").disabled = biblioteca.length === 0 && !autoDJ.activo;
-  $("btnEmparejar").disabled = biblioteca.filter((p) => p.bpm).length < 2;
+  // El botón Emparejar nunca se bloquea: al pulsarlo espera al análisis
   $("autoDJInfo").textContent = autoDJ.activo
     ? `Sonando canción ${autoDJ.indice + 1} de ${biblioteca.length}: ${biblioteca[autoDJ.indice]?.nombre || ""}`
     : biblioteca.length === 0
@@ -651,11 +684,13 @@ let promesaDB = null;
 function asegurarDBBiblioteca() {
   if (!promesaDB) {
     promesaDB = new Promise((resolve) => {
-      if (!window.indexedDB) { resolve(null); return; }
-      const peticion = indexedDB.open("denonMixDJ", 1);
+      try {
+        if (!window.indexedDB) { resolve(null); return; }
+        const peticion = indexedDB.open("denonMixDJ", 1);
       peticion.onupgradeneeded = () => peticion.result.createObjectStore("biblioteca", { keyPath: "id" });
       peticion.onsuccess = () => { dbBiblioteca = peticion.result; resolve(dbBiblioteca); };
       peticion.onerror = () => resolve(null);
+      } catch (_) { resolve(null); } // Safari privado, etc.: la app sigue en memoria
     });
   }
   return promesaDB;
