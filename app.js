@@ -1035,37 +1035,131 @@ function comprobarAutoDJ() {
 }
 
 /* ============================================================
-   6b) GRABACIÓN DE LA MEZCLA (MediaRecorder)
-   Graba la salida master en un archivo descargable (WebM/MP4).
+   6b) GRABACIÓN DE LA MEZCLA → MP3
+   MediaRecorder no codifica MP3, así que capturamos el PCM de la
+   salida master y lo codificamos a MP3 con lamejs (lame.min.js).
+   Si lamejs no estuviera disponible, se usa MediaRecorder (WebM/MP4).
    ============================================================ */
 let grabador = null, fragmentos = [], inicioGrabacion = null;
+let grabandoMP3 = false, capturadorPCM = null, nodoSilencioso = null;
+let muestrasPCM = null, estadoRemuestreo = null;
+
+function mostrarDescargaMezcla(blob, extension) {
+  const enlace = $("enlaceDescarga");
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = `mi-mezcla.${extension}`;
+  enlace.classList.remove("oculto");
+  $("btnGrabar").textContent = "● Grabar mezcla";
+  $("grabacionInfo").textContent =
+    `Grabación lista en MP3 (${formatearTiempo((Date.now() - inicioGrabacion) / 1000)}) — pulsa Descargar.`;
+  $("grabacionInfo").classList.remove("grabando");
+}
+
+/* Re-muestrea un bloque de 48 kHz (u otra tasa) a 44100 para lamejs */
+function remuestrearBloque(izq, der) {
+  if (ctx.sampleRate === 44100) return [izq, der];
+  const st = estadoRemuestreo;
+  const paso = ctx.sampleRate / 44100;
+  const aIzq = (i) => (i < 0 ? st.prevIzq : izq[Math.min(i, izq.length - 1)]);
+  const aDer = (i) => (i < 0 ? st.prevDer : der[Math.min(i, der.length - 1)]);
+  const salidaIzq = [], salidaDer = [];
+  let pos = st.frac;
+  while (pos < izq.length) {
+    const i = Math.floor(pos), f = pos - i;
+    salidaIzq.push(aIzq(i) * (1 - f) + aIzq(i + 1) * f);
+    salidaDer.push(aDer(i) * (1 - f) + aDer(i + 1) * f);
+    pos += paso;
+  }
+  st.frac = pos - izq.length;
+  st.prevIzq = izq[izq.length - 1];
+  st.prevDer = der[der.length - 1];
+  return [Float32Array.from(salidaIzq), Float32Array.from(salidaDer)];
+}
+
+function iniciarCapturaMP3() {
+  muestrasPCM = { izq: [], der: [] };
+  estadoRemuestreo = { frac: 0, prevIzq: 0, prevDer: 0 };
+  capturadorPCM = ctx.createScriptProcessor(4096, 2, 2);
+  master.connect(capturadorPCM);
+  nodoSilencioso = ctx.createGain();
+  nodoSilencioso.gain.value = 0; // salida muda: solo sirve para "tirar" del audio
+  capturadorPCM.connect(nodoSilencioso);
+  nodoSilencioso.connect(ctx.destination);
+  capturadorPCM.onaudioprocess = (e) => {
+    const [izq, der] = remuestrearBloque(
+      e.inputBuffer.getChannelData(0), e.inputBuffer.getChannelData(1));
+    muestrasPCM.izq.push(Float32Array.from(izq));
+    muestrasPCM.der.push(Float32Array.from(der));
+  };
+}
+
+function codificarYDescargarMP3() {
+  $("grabacionInfo").textContent = "Codificando MP3…";
+  setTimeout(() => { // deja que la interfaz pinte antes del cálculo
+    try {
+      const encoder = new lamejs.Mp3Encoder(2, 44100, 192);
+      const partes = [];
+      const aInt16 = (floats) => {
+        const salida = new Int16Array(floats.length);
+        for (let i = 0; i < floats.length; i++) {
+          const v = Math.max(-1, Math.min(1, floats[i]));
+          salida[i] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+        }
+        return salida;
+      };
+      for (let i = 0; i < muestrasPCM.izq.length; i++) {
+        const datos = encoder.encodeBuffer(aInt16(muestrasPCM.izq[i]), aInt16(muestrasPCM.der[i]));
+        if (datos.byteLength) partes.push(datos);
+      }
+      const resto = encoder.flush();
+      if (resto.byteLength) partes.push(resto);
+      mostrarDescargaMezcla(new Blob(partes, { type: "audio/mpeg" }), "mp3");
+    } catch (e) {
+      $("grabacionInfo").textContent = "No se pudo codificar el MP3 en este navegador.";
+      $("btnGrabar").textContent = "● Grabar mezcla";
+      $("grabacionInfo").classList.remove("grabando");
+    }
+    muestrasPCM = null;
+  }, 60);
+}
+
+function detenerCapturaMP3() {
+  if (capturadorPCM) {
+    capturadorPCM.onaudioprocess = null;
+    try { master.disconnect(capturadorPCM); } catch (_) {}
+    try { capturadorPCM.disconnect(); nodoSilencioso.disconnect(); } catch (_) {}
+    capturadorPCM = null;
+  }
+  grabandoMP3 = false;
+  codificarYDescargarMP3();
+}
 
 $("btnGrabar").addEventListener("click", () => {
+  if (grabandoMP3) { detenerCapturaMP3(); return; }
   if (grabador && grabador.state === "recording") { grabador.stop(); return; }
   asegurarAudio();
-  const tipos = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
-    .filter((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-  if (!window.MediaRecorder || tipos.length === 0) {
-    $("grabacionInfo").textContent = "Tu navegador no permite grabar audio.";
-    return;
-  }
-  fragmentos = [];
-  grabador = new MediaRecorder(destinoGrabacion.stream, { mimeType: tipos[0] });
-  grabador.addEventListener("dataavailable", (e) => { if (e.data.size) fragmentos.push(e.data); });
-  grabador.addEventListener("stop", () => {
-    const blob = new Blob(fragmentos, { type: tipos[0] });
-    const ext = tipos[0].includes("mp4") ? "m4a" : tipos[0].includes("ogg") ? "ogg" : "webm";
-    const enlace = $("enlaceDescarga");
-    enlace.href = URL.createObjectURL(blob);
-    enlace.download = `mi-mezcla.${ext}`;
-    enlace.classList.remove("oculto");
-    $("btnGrabar").textContent = "● Grabar mezcla";
-    $("grabacionInfo").textContent = `Grabación lista (${formatearTiempo((Date.now() - inicioGrabacion) / 1000)}) — pulsa Descargar.`;
-    $("grabacionInfo").classList.remove("grabando");
-  });
-  grabador.start();
-  inicioGrabacion = Date.now();
   $("enlaceDescarga").classList.add("oculto");
+  inicioGrabacion = Date.now();
+
+  if (window.lamejs && lamejs.Mp3Encoder) {
+    iniciarCapturaMP3();
+    grabandoMP3 = true;
+  } else {
+    const tipos = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
+      .filter((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!window.MediaRecorder || tipos.length === 0) {
+      $("grabacionInfo").textContent = "Tu navegador no permite grabar audio.";
+      return;
+    }
+    fragmentos = [];
+    grabador = new MediaRecorder(destinoGrabacion.stream, { mimeType: tipos[0] });
+    grabador.addEventListener("dataavailable", (e) => { if (e.data.size) fragmentos.push(e.data); });
+    grabador.addEventListener("stop", () => {
+      const ext = tipos[0].includes("mp4") ? "m4a" : tipos[0].includes("ogg") ? "ogg" : "webm";
+      mostrarDescargaMezcla(new Blob(fragmentos, { type: tipos[0] }), ext);
+    });
+    grabador.start();
+  }
   $("btnGrabar").textContent = "■ Detener grabación";
   $("grabacionInfo").textContent = "Grabando… 0:00";
   $("grabacionInfo").classList.add("grabando");
@@ -1099,7 +1193,7 @@ setInterval(() => {
   dibujarOndaGlobal();
   comprobarMezclaProgramada();
   comprobarAutoDJ();
-  if (grabador && grabador.state === "recording") {
+  if ((grabador && grabador.state === "recording") || grabandoMP3) {
     $("grabacionInfo").textContent = `Grabando… ${formatearTiempo((Date.now() - inicioGrabacion) / 1000)}`;
   }
 }, 150);
