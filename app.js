@@ -508,6 +508,7 @@ function añadirABiblioteca(archivos) {
     const item = { id: idContador++, archivo, nombre: archivo.name, duracion: null };
     biblioteca.push(item);
     guardarItemBiblioteca(item); // persistir el MP3 en IndexedDB
+    analizarItemBiblioteca(item); // BPM + intro/outro para emparejar por ritmo
     // Obtener la duración sin decodificar el archivo completo
     const temp = document.createElement("audio");
     temp.preload = "metadata";
@@ -519,6 +520,54 @@ function añadirABiblioteca(archivos) {
       renderizarBiblioteca();
     }, { once: true });
   });
+  renderizarBiblioteca();
+}
+
+/* Análisis en cola (de una en una) de cada canción añadida a la biblioteca:
+   estima BPM e intro/outro desde la onda y los guarda con la pista. */
+let colaAnalisisBiblioteca = Promise.resolve();
+function analizarItemBiblioteca(item) {
+  colaAnalisisBiblioteca = colaAnalisisBiblioteca.then(async () => {
+    try {
+      asegurarAudio();
+      const copia = await item.archivo.arrayBuffer();
+      const buffer = await ctx.decodeAudioData(copia);
+      item.bpm = estimarBPM(buffer);
+      item.intro = analizarIntroOutro(buffer);
+      guardarItemBiblioteca(item);
+      renderizarBiblioteca();
+    } catch (_) { /* si no se puede analizar, la pista sigue en la lista sin BPM */ }
+  }).catch(() => {});
+}
+
+/* Normaliza un BPM a la ventana 100–200 (equivalencia mitad/doble tiempo) */
+function bpmNormalizado(bpm) {
+  let b = bpm;
+  while (b < 100) b *= 2;
+  while (b >= 200) b /= 2;
+  return b;
+}
+
+/* Emparejar por ritmo: reordena la lista encadenando BPM compatibles
+   (como haría un DJ: 70 BPM encaja con 140 a doble tiempo). */
+function emparejarPorRitmo() {
+  const conBpm = biblioteca.filter((p) => p.bpm);
+  if (conBpm.length < 2) return;
+  const resto = [...conBpm];
+  const ordenados = [resto.shift()];
+  while (resto.length) {
+    const referencia = bpmNormalizado(ordenados[ordenados.length - 1].bpm);
+    let mejor = 0, mejorDistancia = Infinity;
+    resto.forEach((p, i) => {
+      const distancia = Math.abs(Math.log2(bpmNormalizado(p.bpm) / referencia));
+      if (distancia < mejorDistancia) { mejorDistancia = distancia; mejor = i; }
+    });
+    ordenados.push(resto.splice(mejor, 1)[0]);
+  }
+  const sinBpm = biblioteca.filter((p) => !p.bpm);
+  biblioteca.length = 0;
+  biblioteca.push(...ordenados, ...sinBpm);
+  guardarOrdenBiblioteca();
   renderizarBiblioteca();
 }
 
@@ -535,7 +584,7 @@ function renderizarBiblioteca() {
     li.innerHTML = `
       <div class="cancion-info">
         <span class="cancion-nombre">${indice + 1}. ${escapeHTML(item.nombre)}</span>
-        <span class="cancion-duracion">${item.duracion ? formatearTiempo(item.duracion) : "…"}</span>
+        <span class="cancion-duracion">${item.duracion ? formatearTiempo(item.duracion) : "…"}${item.bpm ? ` · ${item.bpm} BPM` : ""}</span>
       </div>
       <div class="cancion-acciones">
         <button class="mini mini-a" type="button">Enviar a A</button>
@@ -575,6 +624,7 @@ function renderizarBiblioteca() {
   });
 
   $("btnAutoDJ").disabled = biblioteca.length === 0 && !autoDJ.activo;
+  $("btnEmparejar").disabled = biblioteca.filter((p) => p.bpm).length < 2;
   $("autoDJInfo").textContent = autoDJ.activo
     ? `Sonando canción ${autoDJ.indice + 1} de ${biblioteca.length}: ${biblioteca[autoDJ.indice]?.nombre || ""}`
     : biblioteca.length === 0
@@ -619,6 +669,7 @@ async function guardarItemBiblioteca(item) {
     db.transaction("biblioteca", "readwrite").objectStore("biblioteca").put({
       id: item.id, nombre: item.nombre, duracion: item.duracion,
       orden: biblioteca.indexOf(item), archivo: item.archivo,
+      bpm: item.bpm || null, intro: item.intro || null,
     });
   } catch (_) { /* IndexedDB no disponible: la lista vive en memoria */ }
 }
@@ -647,7 +698,7 @@ async function cargarBibliotecaGuardada() {
       if (!reg.archivo || biblioteca.some((p) => p.id === reg.id)) return;
       const archivo = reg.archivo instanceof File ? reg.archivo
         : new File([reg.archivo], reg.nombre, { type: reg.archivo.type || "audio/mpeg" });
-      biblioteca.push({ id: reg.id, archivo, nombre: reg.nombre, duracion: reg.duracion || null });
+      biblioteca.push({ id: reg.id, archivo, nombre: reg.nombre, duracion: reg.duracion || null, bpm: reg.bpm || null, intro: reg.intro || null });
       idContador = Math.max(idContador, reg.id + 1);
     });
   }
@@ -658,6 +709,8 @@ $("inputBiblioteca").addEventListener("change", (e) => {
   añadirABiblioteca(e.target.files);
   e.target.value = "";
 });
+
+$("btnEmparejar").addEventListener("click", emparejarPorRitmo);
 
 /* ============================================================
    5) CROSSFADER Y AUTO-MEZCLA SUAVE
@@ -712,10 +765,32 @@ function actualizarBotonAutoMezcla() {
    2) Barrido de filtro pasa-bajos en ambos sentidos.
    3) Throw de echo + reverb en la cola del plato saliente.
    Al terminar se restauran EQ/filtros del usuario y se pausa el origen. */
+/* Sincroniza el tempo del plato entrante con el BPM efectivo del saliente.
+   Si una canción es el doble de rápida que la otra (140↔70), se emparejan
+   a mitad/doble tiempo; solo se toca el tempo si el ajuste cabe en ±20 %. */
+function sincronizarTempo(destino, origen) {
+  if (!destino.bpm || !origen.bpm) return;
+  const objetivo = origen.bpm * origen.tempo;
+  let mejor = null;
+  [objetivo, objetivo / 2, objetivo * 2].forEach((meta) => {
+    const ratio = meta / destino.bpm;
+    if (ratio >= 0.8 && ratio <= 1.2) {
+      const puntos = Math.abs(Math.log2(meta / objetivo));
+      if (!mejor || puntos < mejor.puntos) mejor = { ratio, puntos };
+    }
+  });
+  if (!mejor) return; // demasiado lejos: se mezcla sin tocar el tempo
+  const porcentaje = clamp(Math.round((mejor.ratio - 1) * 100), -20, 20);
+  destino.els.tempo.value = porcentaje;
+  aplicarTempo(destino);
+  destino.els.fx.textContent = `SYNC ${porcentaje > 0 ? "+" : ""}${porcentaje}%`;
+}
+
 function transicionProfesional(destino, durSeg, alTerminar, inicioDestino = 0) {
   asegurarAudio();
   if (!destino.buffer) return;
   const origen = otroPlato(destino), t = ctx.currentTime, d = Math.max(1, durSeg);
+  sincronizarTempo(destino, origen); // empareja el ritmo antes de entrar
   // La pista entrante empieza en su inicio musical (se salta silencio/intro floja)
   if (inicioDestino > 0) irA(destino, inicioDestino);
   if (!destino.reproduciendo) reproducir(destino);
@@ -917,6 +992,7 @@ function comprobarAutoDJ() {
     // Transición pro desde el intro de la entrante (ella pausa el origen)
     transicionProfesional(destino, durEfectiva, finalizarTransicion, inicioDestino);
   } else {
+    sincronizarTempo(destino, actual); // empareja el ritmo con la saliente
     irA(destino, inicioDestino); // entra en su inicio musical, sin silencio
     reproducir(destino);
     animarCrossfader(destino === platoB ? 1 : 0, durEfectiva, finalizarTransicion);
